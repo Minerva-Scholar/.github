@@ -1,1 +1,56 @@
-# .github
+# Minerva-Scholar — `.github`
+
+Repositório central da organização **Minerva-Scholar** para automações compartilhadas (GitHub Actions Reusable Workflows).
+
+## Onde fica cada coisa
+
+- `.github/workflows/` — workflows reutilizáveis (`workflow_call`) consumidos pelos microsserviços.
+
+> **Nota:** caso este repositório seja privado, habilite o acesso interno em *Settings → Actions → General → Access → Accessible from repositories in the 'Minerva-Scholar' organization*.
+
+---
+
+## Como consumir em um microsserviço Java
+
+### 1. CI e validação de título de PR (`.github/workflows/ci.yml`)
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  pr-title:
+    if: github.event_name == 'pull_request'
+    uses: Minerva-Scholar/.github/.github/workflows/pr-title-lint.yml@main
+
+  verify:
+    uses: Minerva-Scholar/.github/.github/workflows/java-service-ci.yml@main
+```
+
+### 2. Release e publicação no GHCR (`.github/workflows/release.yml`)
+
+```yaml
+name: Release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    uses: Minerva-Scholar/.github/.github/workflows/java-service-release.yml@main
+```
+
+> **Documentação completa:** consulte os padrões de [Gitflow e PRs](https://minerva-scholar.github.io/platform-docs/contributing/gitflow/) e [CI/CD](https://minerva-scholar.github.io/platform-docs/devops/ci-cd/).
