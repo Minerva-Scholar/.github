@@ -4,7 +4,8 @@ Repositório central da organização **Minerva-Scholar** para automações comp
 
 ## Onde fica cada coisa
 
-- `.github/workflows/` — workflows reutilizáveis (`workflow_call`) consumidos pelos microsserviços.
+- `.github/workflows/` — workflows reutilizáveis (`workflow_call`) consumidos pelos microsserviços e bibliotecas.
+- `.github/PULL_REQUEST_TEMPLATE.md` — template padrão de Pull Request herdado automaticamente pelos repositórios da organização.
 
 > **Nota:** caso este repositório seja privado, habilite o acesso interno em *Settings → Actions → General → Access → Accessible from repositories in the 'Minerva-Scholar' organization*.
 
