@@ -1,0 +1,64 @@
+name: Java Library Release
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        type: string
+        required: false
+        default: "21"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+
+      - id: parse
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          regex='^\[(v([0-9]+\.[0-9]+\.[0-9]+))\] (feat|fix|refactor|perf|docs|style|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ ! "$PR_TITLE" =~ $regex ]]; then
+            echo "::error::Invalid release PR title: '$PR_TITLE'. Expected '[vX.Y.Z] <type>(<scope>): <description>'."
+            exit 1
+          fi
+          echo "tag=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "maven_version=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+          cache: maven
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+
+      - env:
+          TAG: ${{ steps.parse.outputs.tag }}
+          MAVEN_VERSION: ${{ steps.parse.outputs.maven_version }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --tags
+          if git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists."
+            exit 1
+          fi
+          chmod +x mvnw
+          ./mvnw versions:set -DnewVersion="$MAVEN_VERSION" -DgenerateBackupPoms=false
+          ./mvnw deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$PR_TITLE"
+          git push origin "$TAG"
