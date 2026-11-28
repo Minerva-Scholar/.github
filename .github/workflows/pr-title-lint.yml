@@ -1,0 +1,28 @@
+name: PR Title Lint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          types='(feat|fix|refactor|perf|docs|style|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ "$BASE_REF" == "main" ]]; then
+            regex="^\[v[0-9]+\.[0-9]+\.[0-9]+\] ${types}"
+            expected="[vX.Y.Z] <type>(<scope>): <description>"
+          else
+            regex="^${types}"
+            expected="<type>(<scope>): <description>"
+          fi
+          if [[ ! "$PR_TITLE" =~ $regex ]]; then
+            echo "::error::Invalid PR title for target '$BASE_REF': '$PR_TITLE'. Expected '$expected'."
+            exit 1
+          fi
