@@ -26,7 +26,7 @@ on:
     types: [opened, edited, synchronize, reopened]
 
 concurrency:
-  group: ci-${{ github.head_ref || github.ref_name }}
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -35,6 +35,7 @@ jobs:
     uses: Minerva-Scholar/.github/.github/workflows/pr-title-lint.yml@main
 
   verify:
+    if: github.event_name == 'push' || !(github.base_ref == 'main' && github.head_ref == 'develop')
     uses: Minerva-Scholar/.github/.github/workflows/java-service-ci.yml@main
 ```
 
