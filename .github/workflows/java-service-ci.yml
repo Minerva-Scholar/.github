@@ -42,6 +42,23 @@ jobs:
           chmod +x mvnw
           ./mvnw verify
 
+      - name: Prepare Maven settings for Docker build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat <<EOF > "${RUNNER_TEMP}/maven-settings.xml"
+          <settings>
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${GITHUB_ACTOR}</username>
+                <password>${GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/build-push-action@v6
@@ -49,5 +66,7 @@ jobs:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
           push: false
+          secret-files: |
+            maven_settings=${{ runner.temp }}/maven-settings.xml
           cache-from: type=gha
           cache-to: type=gha,mode=max

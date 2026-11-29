@@ -54,6 +54,23 @@ jobs:
           git tag -a "$VERSION" -m "$PR_TITLE"
           git push origin "$VERSION"
 
+      - name: Prepare Maven settings for Docker build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat <<EOF > "${RUNNER_TEMP}/maven-settings.xml"
+          <settings>
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${GITHUB_ACTOR}</username>
+                <password>${GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -67,6 +84,8 @@ jobs:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
           push: true
+          secret-files: |
+            maven_settings=${{ runner.temp }}/maven-settings.xml
           tags: |
             ${{ steps.parse.outputs.image }}:${{ steps.parse.outputs.version }}
             ${{ steps.parse.outputs.image }}:latest
