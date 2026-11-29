@@ -25,6 +25,10 @@ on:
     branches: [develop, main]
     types: [opened, edited, synchronize, reopened]
 
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   pr-title:
     if: github.event_name == 'pull_request'
