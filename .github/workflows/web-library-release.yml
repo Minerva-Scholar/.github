@@ -1,0 +1,82 @@
+name: Web Library Release
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        type: string
+        required: false
+        default: "22"
+      package-json-path:
+        type: string
+        required: true
+      dist-path:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+
+      - id: parse
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          regex='^\[(v([0-9]+\.[0-9]+\.[0-9]+))\] (feat|fix|refactor|perf|docs|style|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ ! "$PR_TITLE" =~ $regex ]]; then
+            echo "::error::Invalid release PR title: '$PR_TITLE'. Expected '[vX.Y.Z] <type>(<scope>): <description>'."
+            exit 1
+          fi
+          echo "tag=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "package_version=${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@minerva-scholar"
+
+      - env:
+          TAG: ${{ steps.parse.outputs.tag }}
+          PACKAGE_VERSION: ${{ steps.parse.outputs.package_version }}
+          PACKAGE_JSON_PATH: ${{ inputs.package-json-path }}
+          DIST_PATH: ${{ inputs.dist-path }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --tags
+          if git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists."
+            exit 1
+          fi
+
+          pnpm install --frozen-lockfile
+
+          node -e '
+            const fs = require("node:fs");
+            const file = process.env.PACKAGE_JSON_PATH;
+            const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+            pkg.version = process.env.PACKAGE_VERSION;
+            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+          pnpm build
+          npm publish "$DIST_PATH"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$PR_TITLE"
+          git push origin "$TAG"
