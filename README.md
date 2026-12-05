@@ -60,3 +60,10 @@ jobs:
 ```
 
 > **Documentação completa:** consulte os padrões de [Gitflow e PRs](https://minerva-scholar.github.io/platform-docs/contributing/gitflow/) e [CI/CD](https://minerva-scholar.github.io/platform-docs/devops/ci-cd/).
+
+---
+
+## Como consumir em projetos Web (Angular + `pnpm`)
+
+- **Bibliotecas npm (`web-ui`, `web-contracts`):** `web-library-ci.yml@main` e `web-library-release.yml@main` (publicação no GitHub Packages sob o escopo `@minerva-scholar`).
+- **Aplicações executáveis (`web-shell`, `<modulo>-web`):** `web-app-ci.yml@main` e `web-app-release.yml@main` (build, testes, validação/publicação de imagem Docker no GHCR com segredo BuildKit `npmrc` para acesso ao registry `@minerva-scholar`).
