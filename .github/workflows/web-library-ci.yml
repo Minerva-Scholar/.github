@@ -35,6 +35,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
+      - run: pnpm run --if-present typecheck
+
       - run: pnpm test
 
       - run: pnpm build
